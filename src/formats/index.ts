@@ -8,6 +8,7 @@ import { hyperfine } from "./adapters/hyperfine";
 import { jaeger } from "./adapters/jaeger";
 import { jmh } from "./adapters/jmh";
 import { k6 } from "./adapters/k6";
+import { libtestBench } from "./adapters/libtest-bench";
 import { lighthouse } from "./adapters/lighthouse";
 import { otlpTrace } from "./adapters/otlp-trace";
 import { prometheus } from "./adapters/prometheus";
@@ -34,6 +35,7 @@ export const ADAPTERS: readonly FormatAdapter[] = [
   k6,
   vitestBench,
   criterion,
+  libtestBench,
   goBench,
   prometheus,
   csv,
@@ -104,4 +106,13 @@ export function parseRaw(raw: string, format: FormatId | "auto" = "auto"): Parse
 }
 
 export { FormatParseError };
+export {
+  criterionBenchmarkDirectory,
+  criterionBenchmarks,
+  criterionDirectoryToNdjson,
+  criterionNdjson,
+  isCriterionInternalPath,
+  type CriterionBenchmark,
+  type CriterionFile,
+} from "./criterion-directory";
 export type { FormatAdapter, FormatId, FormatInput, ParsedRun } from "./types";

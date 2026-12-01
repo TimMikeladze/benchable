@@ -1,0 +1,10 @@
+
+running 5 tests
+test tests::it_works ... ignored
+test tests::bench_bytes  ... bench:          49.97 ns/iter (+/- 9.56) = 83591 MB/s
+test tests::bench_fib_10 ... bench:          69.05 ns/iter (+/- 5.63)
+test tests::bench_fib_25 ... bench:     100,835.99 ns/iter (+/- 3,972.37)
+test tests::bench_noop   ... bench:           0.22 ns/iter (+/- 0.01)
+
+test result: ok. 0 passed; 0 failed; 1 ignored; 4 measured; 0 filtered out; finished in 6.97s
+

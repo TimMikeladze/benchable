@@ -48,6 +48,12 @@ export function formatBytes(value: number, unit: string): string {
 }
 
 export function formatDuration(ms: number): string {
+  // Below a microsecond, nanoseconds: Rust and C++ micro-benchmarks live here, and "0.05µs"
+  // hides the digits that matter.
+  if (Math.abs(ms) < 0.001 && ms !== 0) {
+    const nanos = ms * 1e6;
+    return `${nanos.toFixed(Math.abs(nanos) < 10 ? 2 : Math.abs(nanos) < 100 ? 1 : 0)}ns`;
+  }
   if (ms < 1) {
     const micros = ms * 1000;
     return `${micros.toFixed(micros < 10 ? 2 : 0)}µs`;

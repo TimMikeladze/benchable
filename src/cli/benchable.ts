@@ -3,7 +3,7 @@
  * Benchable CLI.
  *
  *   benchable submit  --metrics metrics.json [--branch main] [--commit $SHA]
- *   benchable import  --file bench.txt [--format auto]
+ *   benchable import  --file bench.txt [--format auto]   (--file target/criterion for Rust)
  *   benchable upload  --run last --file flame.svg [--kind flamegraph]
  *   benchable artifacts --run last
  *   benchable download --run last --name flame.svg [--out flame.svg]
@@ -34,6 +34,7 @@ import { FormatParseError, isFormatId, type FormatId } from "../formats";
 
 import { benchableDir, DEFAULT_URL, maskKey, readProjectConfig, resolveConfig, writeProjectConfig, type ResolvedConfig } from "./config";
 import { gitInfo } from "./git";
+import { inputSource, readCriterionDirectory } from "./input";
 import { LOGIN_CLIENTS, login } from "./login";
 import { formatLocalVerdict } from "./local/format";
 import { recordLocal, type RecordResult } from "./local/store";
@@ -98,9 +99,24 @@ function fail(message: string): never {
 
 function readInput(options: Options, flag: string): string {
   const path = options[flag];
-  if (typeof path === "string" && path !== "-") return readFileSync(path, "utf8");
+  let source;
+  try {
+    source = inputSource(typeof path === "string" ? path : undefined);
+  } catch (error) {
+    fail(`Cannot read ${String(path)}: ${error instanceof Error ? error.message : String(error)}`);
+  }
   // No path, or `-`: read stdin, so the CLI composes with a pipe.
-  return readFileSync(0, "utf8");
+  if (source.kind === "stdin") return readFileSync(0, "utf8");
+  if (source.kind === "file") return readFileSync(source.path, "utf8");
+  // A directory: Criterion.rs's `target/criterion`, the only tool whose results are a folder.
+  const { ndjson, benchmarks } = readCriterionDirectory(source.path);
+  if (benchmarks === 0) {
+    fail(
+      `${source.path} is a directory with no Criterion results. Expected <benchmark>/new/{benchmark,estimates,sample}.json, as \`cargo bench\` writes under target/criterion. For any other tool, pass the results file.`,
+    );
+  }
+  if (options.json !== true) process.stderr.write(`Read ${benchmarks} Criterion benchmark${benchmarks === 1 ? "" : "s"} from ${source.path}\n`);
+  return ndjson;
 }
 
 async function request(
@@ -558,7 +574,7 @@ async function main() {
     process.stdout.write(
       [
         "benchable submit  --metrics <file|-> [--branch] [--commit] [--env] [--label] [--idempotency-key]",
-        "benchable import  --file <file|-> [--format auto] [--branch] [--commit] [--env]",
+        "benchable import  --file <file|dir|-> [--format auto] [--branch] [--commit] [--env]",
         "benchable upload  --run <runId|last> --file <path> [--name <n>] [--kind <k>]",
         "benchable artifacts --run <runId|last>",
         "benchable download --run <runId|last> --name <file> [--out <path|->]",
@@ -569,7 +585,7 @@ async function main() {
         "",
         "benchable status  [--json]",
         "benchable login   [--url <server>] [--client claude-code|codex|opencode|cli] [--no-wait] [--no-browser]",
-        "benchable record  --file <file|-> [--label] [--format auto] [--artifact <path>]... [--baseline <stem>] [--local] [--json]",
+        "benchable record  --file <file|dir|-> [--label] [--format auto] [--artifact <path>]... [--baseline <stem>] [--local] [--json]",
         "benchable comment --run <runId|last> --body <text> [--metric <key>]",
         "benchable mcp     --agent claude-code|codex|opencode",
         "benchable key     (prints the resolved key, for `export BENCHABLE_KEY=$(benchable key)`)",

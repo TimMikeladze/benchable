@@ -45,11 +45,14 @@ For each field, the first source that has a value wins:
 
 ## Formats
 
-`record` and `import` detect these 16 formats: `benchable` (native JSON), `go-bench`,
-`hyperfine`, `pytest-benchmark`, `google-benchmark`, `criterion`, `vitest-bench`, `k6`,
+`record` and `import` detect these 17 formats: `benchable` (native JSON), `go-bench`,
+`hyperfine`, `pytest-benchmark`, `google-benchmark`, `criterion`, `libtest-bench`, `vitest-bench`, `k6`,
 `lighthouse`, `jmh`, `prometheus`, `csv`, `otlp-trace`, `jaeger`, `zipkin` and `chrome-trace`.
 Run `formats` in cloud mode for how
 to produce each one.
+
+Rust with Criterion.rs: run `cargo bench`, then `record --file target/criterion`. `--file` takes
+that directory (or the crate root, or `target`); no other tool's results are a folder.
 
 Files over 4 MB (a big trace export) upload to Vercel Blob with a server-minted grant and
 import by reference — automatic in `record`; nothing to configure. On a server without Blob

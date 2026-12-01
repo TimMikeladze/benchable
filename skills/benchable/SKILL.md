@@ -1,6 +1,6 @@
 ---
 name: benchable
-description: Record benchmark results as Benchable runs and get a statistical verdict (regressed, improved or unchanged) with a chart link. Use it whenever you measure performance before and after a change (a refactor, a perf fix, bundle size, build time, prompt latency, hyperfine, go test -bench, vitest bench, pytest-benchmark, criterion, k6, Lighthouse), when the user asks "did this make it slower?", or when they have a trace to read (OTLP, Jaeger, Zipkin, Chrome DevTools exports) and want the waterfall or the span that moved. It works in Benchable cloud or self-hosted, and offline on the filesystem with a self-contained HTML report.
+description: Record benchmark results as Benchable runs and get a statistical verdict (regressed, improved or unchanged) with a chart link. Use it whenever you measure performance before and after a change (a refactor, a perf fix, bundle size, build time, prompt latency, hyperfine, go test -bench, vitest bench, pytest-benchmark, criterion, k6, Lighthouse), when the user asks "did this make it slower?", or when they have a trace to read (OTLP, Jaeger, Zipkin, Chrome DevTools exports) and want the waterfall or the span that moved. It works in Benchable cloud or self-hosted, and offline with a terminal verdict and a local run file.
 ---
 
 # Benchable
@@ -20,7 +20,7 @@ Use the path of the directory that holds this SKILL.md, for example
 - **Never fabricate numbers.** Record only output that a tool you ran actually produced. Never
   hand-write metrics JSON for something you did not measure.
 - **Wrap the tool's own output.** Run hyperfine, `go test -bench` or vitest bench and pass the
-  file to `record`. The format is detected, and 16 formats are supported (`$BENCHABLE formats`)
+  file to `record`. The format is detected, and 17 formats are supported (`$BENCHABLE formats`)
   — including trace exports (OTLP/JSON, Jaeger, Zipkin, Chrome/Perfetto trace-events), which
   become a run with a trace waterfall rather than metrics alone.
 - **Don't eyeball numbers.** The verdict comes from `record`, `compare_runs` or
@@ -58,7 +58,7 @@ Say which mode is active in one line before you record anything.
    confidence (the `signal`/`test` column: Mann–Whitney or Welch p-value). If there was no test, say the move only cleared the ±5% noise
    band. Exit code: 0 clean, 1 regression, 2 error.
 5. **Attach evidence**: `--artifact profile.cpuprofile --artifact flame.svg`.
-6. **Hand over the link**: the `view:` URL in cloud mode, or the `report:` path locally.
+6. **Share the run**: use the `view:` URL in cloud mode or the `file:` path in local mode.
 7. **Cloud only:** post your conclusion as a comment on the run, starting with "Automated
    analysis:": `$BENCHABLE comment --run <runId|last> --body "Automated analysis: …"`, or MCP
    `post_comment`. If the user wants to send the result to someone else, a `share:`
@@ -88,6 +88,13 @@ hyperfine's `times` travel with the run, so the verdict uses Mann–Whitney: `hy
 ```bash
 go test -run '^$' -bench . -benchmem -count 10 ./pkg/parser > /tmp/bench.txt
 $BENCHABLE record --file /tmp/bench.txt --label baseline
+```
+
+**Rust (Criterion.rs)**: plain `cargo bench` writes a folder; pass the folder.
+
+```bash
+cargo bench --bench parser
+$BENCHABLE record --file target/criterion --label baseline
 ```
 
 **vitest bench**

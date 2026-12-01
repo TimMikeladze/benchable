@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { readdirSync, readFileSync } from "node:fs";
+import { join, relative } from "node:path";
 
 import {
   ADAPTERS,
@@ -8,6 +8,10 @@ import {
   parseRaw,
   toFormatInput,
   FormatParseError,
+  criterionBenchmarks,
+  criterionDirectoryToNdjson,
+  isCriterionInternalPath,
+  type CriterionFile,
   type FormatId,
 } from "../src/formats";
 
@@ -24,6 +28,8 @@ describe("format detection", () => {
     ["pytest-benchmark.json", "pytest-benchmark"],
     ["google-benchmark.json", "google-benchmark"],
     ["criterion.ndjson", "criterion"],
+    ["libtest-bench.txt", "libtest-bench"],
+    ["libtest-bench.ndjson", "libtest-bench"],
     ["vitest-bench.json", "vitest-bench"],
     ["k6.json", "k6"],
     ["lighthouse.json", "lighthouse"],
@@ -158,14 +164,148 @@ describe("google-benchmark", () => {
 });
 
 describe("criterion", () => {
+  // Real `cargo criterion --message-format=json` output; group-complete lines are interleaved.
   const { run } = parse("criterion.ndjson");
+  const fib = run.metrics["criterion.fib_15.ms"]!;
 
   test("only benchmark-complete messages are used", () => {
-    expect(Object.keys(run.metrics)).toEqual(["criterion.fib_20.ms"]);
+    expect(Object.keys(run.metrics).sort()).toEqual([
+      "criterion.copy/4k.bytes_per_second",
+      "criterion.copy/4k.ms",
+      "criterion.fib_15.ms",
+      "criterion.fib_group/10.elements_per_second",
+      "criterion.fib_group/10.ms",
+      "criterion.fib_group/12.elements_per_second",
+      "criterion.fib_group/12.ms",
+    ]);
   });
 
-  test("nanoseconds convert to milliseconds", () => {
-    expect(run.metrics["criterion.fib_20.ms"]).toMatchObject({ value: 0.021, unit: "ms" });
+  test("the headline is Criterion's typical estimate, in milliseconds", () => {
+    expect(fib).toMatchObject({ value: 0.000809201611735, unit: "ms", direction: "lower" });
+  });
+
+  test("samples are per-iteration times, not batch totals", () => {
+    expect(fib.values).toHaveLength(20);
+    // measured_values[0] / iteration_count[0] = 2378084 ns / 2944
+    expect(fib.values![0]).toBeCloseTo(2378084 / 2944 / 1e6, 12);
+    expect(fib.samples).toBe(20);
+    expect(fib.min).toBeLessThanOrEqual(fib.p50!);
+    expect(fib.max).toBeGreaterThanOrEqual(fib.p50!);
+  });
+
+  test("stddev comes from the samples, never from the median absolute deviation", () => {
+    const values = fib.values!;
+    const mean = values.reduce((sum, v) => sum + v, 0) / values.length;
+    const expected = Math.sqrt(values.reduce((sum, v) => sum + (v - mean) ** 2, 0) / (values.length - 1));
+    expect(fib.stddev).toBeCloseTo(expected, 12);
+    expect(fib.stddev).not.toBeCloseTo(3.7496915199680068e-6, 9);
+  });
+
+  test("throughput becomes a higher-is-better rate", () => {
+    const copy = run.metrics["criterion.copy/4k.ms"]!.value;
+    const rate = run.metrics["criterion.copy/4k.bytes_per_second"]!;
+    expect(rate).toMatchObject({ unit: "bytes/s", direction: "higher" });
+    expect(rate.value / ((4096 / copy) * 1000)).toBeCloseTo(1, 9);
+    // Per-sample rates, so the verdict uses the same rank test as the time metric.
+    expect(rate.values).toHaveLength(run.metrics["criterion.copy/4k.ms"]!.values!.length);
+  });
+});
+
+describe("criterion results folder (plain cargo bench)", () => {
+  const root = join(import.meta.dir, "fixtures", "criterion-dir");
+  const files = (function walk(dir: string): CriterionFile[] {
+    return readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
+      entry.isDirectory()
+        ? walk(join(dir, entry.name))
+        : [{ path: `target/criterion/${relative(root, join(dir, entry.name))}`, text: readFileSync(join(dir, entry.name), "utf8") }],
+    );
+  })(root);
+
+  const benchmarks = criterionBenchmarks(files);
+  const ndjson = criterionDirectoryToNdjson(files);
+  const { run, adapter } = parseRaw(ndjson);
+
+  test("each new/ folder becomes one benchmark; base/ and tukey.json are ignored", () => {
+    expect(benchmarks.map((b) => b.id)).toEqual(["copy/4k", "fib 15", "fib_group/10", "fib_group/12"]);
+    expect(benchmarks.every((b) => b.root === "target/criterion")).toBe(true);
+    expect(adapter.id).toBe("criterion");
+  });
+
+  test("the same metrics as cargo criterion, with samples and labels", () => {
+    const metric = run.metrics["criterion.fib_group/10.ms"]!;
+    expect(metric).toMatchObject({ unit: "ms", samples: 20, labels: { group: "fib_group", parameter: "10" } });
+    expect(metric.values).toHaveLength(20);
+    expect(run.metrics["criterion.copy/4k.ms"]?.labels).toEqual({ group: "copy", function: "4k" });
+    expect(run.metrics["criterion.fib_15.ms"]?.labels).toBeUndefined();
+    expect(run.metrics["criterion.fib_group/10.elements_per_second"]?.direction).toBe("higher");
+    expect(run.metrics["criterion.copy/4k.bytes_per_second"]?.unit).toBe("bytes/s");
+  });
+
+  test("the headline is the slope estimate", () => {
+    const estimates = JSON.parse(readFileSync(join(root, "fib 15", "new", "estimates.json"), "utf8"));
+    expect(run.metrics["criterion.fib_15.ms"]?.value).toBeCloseTo(estimates.slope.point_estimate / 1e6, 12);
+  });
+
+  test("an incomplete benchmark is skipped, not guessed at", () => {
+    const partial = files.filter((f) => !f.path.endsWith("fib 15/new/benchmark.json"));
+    expect(criterionBenchmarks(partial).map((b) => b.id)).not.toContain("fib 15");
+    const missingSample = files.filter((f) => !f.path.endsWith("fib 15/new/sample.json"));
+    expect(criterionBenchmarks(missingSample).map((b) => b.id)).not.toContain("fib 15");
+    const garbage = files.map((f) => (f.path.endsWith("copy/4k/new/estimates.json") ? { ...f, text: "{" } : f));
+    expect(criterionBenchmarks(garbage).map((b) => b.id)).not.toContain("copy/4k");
+    expect(criterionDirectoryToNdjson([])).toBe("");
+  });
+
+  test("an invalid sample cannot shift the iteration counts of later samples", () => {
+    const mixedSamples = files.map((file) => file.path.endsWith("fib 15/new/sample.json")
+      ? { ...file, text: JSON.stringify({ iters: [1, 2, 4], times: [1000, null, 12000] }) }
+      : file);
+    const { run } = parseRaw(criterionDirectoryToNdjson(mixedSamples));
+    expect(run.metrics["criterion.fib_15.ms"]?.values).toEqual([0.001, 0.003]);
+  });
+
+  test("Windows separators work", () => {
+    const windows = files.map((f) => ({ ...f, path: f.path.replace(/\//g, "\\") }));
+    expect(criterionBenchmarks(windows)).toHaveLength(4);
+  });
+
+  test("internal paths are recognized so a watcher can hide them", () => {
+    expect(isCriterionInternalPath("target/criterion/fib 15/base/tukey.json")).toBe(true);
+    expect(isCriterionInternalPath("target/criterion/fib 15/new/sample.json")).toBe(true);
+    expect(isCriterionInternalPath("bench/results.json")).toBe(false);
+  });
+});
+
+describe("libtest-bench", () => {
+  test("nightly #[bench] text output, commas and decimals", () => {
+    const { run, adapter } = parse("libtest-bench.txt");
+    expect(adapter.id).toBe("libtest-bench");
+    expect(Object.keys(run.metrics).sort()).toEqual([
+      "libtest.tests::bench_bytes.MB_per_second",
+      "libtest.tests::bench_bytes.ms",
+      "libtest.tests::bench_fib_10.ms",
+      "libtest.tests::bench_fib_25.ms",
+      "libtest.tests::bench_noop.ms",
+    ].map((key) => key.replace(/::/g, "_")));
+    expect(run.metrics["libtest.tests_bench_fib_25.ms"]).toMatchObject({ value: 0.10083599, unit: "ms", direction: "lower" });
+    expect(run.metrics["libtest.tests_bench_bytes.MB_per_second"]).toMatchObject({ value: 83591, direction: "higher" });
+  });
+
+  test("the +/- range is never passed off as a standard deviation", () => {
+    const { run } = parse("libtest-bench.txt");
+    expect(run.metrics["libtest.tests_bench_fib_25.ms"]?.stddev).toBeUndefined();
+    expect((run.metadata?.rangeMs as Record<string, number>)["libtest.tests_bench_fib_25.ms"]).toBe(0.00397237);
+  });
+
+  test("libtest JSON output", () => {
+    const { run, adapter } = parse("libtest-bench.ndjson");
+    expect(adapter.id).toBe("libtest-bench");
+    expect(run.metrics["libtest.tests_bench_fib_25.ms"]?.value).toBe(0.10052375);
+    expect(Object.keys(run.metrics)).toHaveLength(5);
+  });
+
+  test("ordinary test output is not mistaken for benchmarks", () => {
+    expect(() => parseRaw("running 1 test\ntest tests::it_works ... ok\n", "libtest-bench")).toThrow(FormatParseError);
   });
 });
 

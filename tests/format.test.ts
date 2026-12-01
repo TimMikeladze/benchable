@@ -44,6 +44,11 @@ describe("formatDuration", () => {
   test("picks a unit that keeps the number readable", () => {
     expect(formatDuration(0.4)).toBe("400µs");
     expect(formatDuration(0.0015)).toBe("1.50µs");
+    // Sub-microsecond timings (Criterion, Google Benchmark) read in nanoseconds.
+    expect(formatDuration(0.0000495)).toBe("49.5ns");
+    expect(formatDuration(0.0000008)).toBe("0.80ns");
+    expect(formatDuration(0.000809)).toBe("809ns");
+    expect(formatDuration(0)).toBe("0.00µs");
     expect(formatDuration(42.5)).toBe("42.5ms");
     expect(formatDuration(1500)).toBe("1.50s");
     expect(formatDuration(65_000)).toBe("1m 5s");

@@ -1,0 +1,12 @@
+{ "type": "suite", "event": "started", "test_count": 5 }
+{ "type": "test", "event": "started", "name": "tests::it_works" }
+{ "type": "test", "name": "tests::it_works", "event": "ignored" }
+{ "type": "test", "event": "started", "name": "tests::bench_bytes" }
+{ "type": "bench", "name": "tests::bench_bytes", "median": 49.88306441127523, "deviation": 9.355502847410023, "mib_per_second": 83591 }
+{ "type": "test", "event": "started", "name": "tests::bench_fib_10" }
+{ "type": "bench", "name": "tests::bench_fib_10", "median": 68.64562458249833, "deviation": 2.6140647962591714 }
+{ "type": "test", "event": "started", "name": "tests::bench_fib_25" }
+{ "type": "bench", "name": "tests::bench_fib_25", "median": 100523.75, "deviation": 3251.0815000000002 }
+{ "type": "test", "event": "started", "name": "tests::bench_noop" }
+{ "type": "bench", "name": "tests::bench_noop", "median": 0.2196833, "deviation": 0.025242895000000015 }
+{ "type": "suite", "event": "ok", "passed": 0, "failed": 0, "ignored": 1, "measured": 4, "filtered_out": 0, "exec_time": 5.8601888330000005 }

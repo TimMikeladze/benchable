@@ -6,11 +6,11 @@ that runs outside the server:
 
 - **Agent skill** (`skills/benchable`). It teaches Claude Code, Codex and OpenCode to benchmark
   before and after a change and to read back a tested verdict.
-- **CLI** (`benchable`). It records runs in the cloud or self-hosted, or offline in `.benchable/`
-  with a self-contained HTML report, and syncs the local history up later.
+- **CLI** (`benchable`). It records runs in the cloud, on a self-hosted server, or offline in
+  `.benchable/`. Local runs print a verdict in the terminal and can sync to a server later.
 - **SDK**: a typed, dependency-free client for the API.
-- **Formats and statistics**: the 16 benchmark-output parsers (13 benchmark tools plus the
-  OTLP, Jaeger, Zipkin and Chrome/Perfetto trace formats), and the Welch / Mann–Whitney
+- **Formats and statistics**: the 17 format adapters, including OTLP, Jaeger, Zipkin and
+  Chrome/Perfetto traces, and the Welch / Mann–Whitney
   comparison behind every verdict. The Benchable server runs this same code.
 
 ## Agent skill
@@ -112,7 +112,8 @@ A non-2xx response throws `BenchableError`, which carries `status` and the parse
 | `hyperfine` | `hyperfine --export-json bench.json -n build './build.sh'` |
 | `pytest-benchmark` | `pytest --benchmark-json=bench.json` |
 | `google-benchmark` | `./bench --benchmark_format=json --benchmark_repetitions=5` |
-| `criterion` | `cargo criterion --message-format=json` |
+| `criterion` | `cargo bench` with Criterion.rs, then `--file target/criterion`; or `cargo criterion --message-format=json` |
+| `libtest-bench` | `cargo +nightly bench` (`#[bench]`), text or `-- -Z unstable-options --format json` |
 | `vitest-bench` | `vitest bench --outputJson=bench.json` |
 | `k6` | `k6 run --summary-export=summary.json script.js` |
 | `lighthouse` | `lighthouse https://example.com --output=json` |
@@ -125,7 +126,33 @@ A non-2xx response throws `BenchableError`, which carries `status` and the parse
 | `chrome-trace` | Chrome DevTools / Perfetto trace-events JSON — one waterfall |
 
 Detection is automatic. Where the tool reports raw samples (hyperfine's `times`, go-bench under
-`-count`, criterion), they are kept, so a comparison can use Mann–Whitney U instead of Welch's t.
+`-count`, Criterion's per-iteration times), they are kept, so a comparison can use Mann–Whitney U
+instead of Welch's t.
+
+### Rust
+
+Plain `cargo bench` with Criterion.rs writes a folder, not a file, so `--file` takes the folder:
+
+```sh
+cargo bench
+benchable record --file target/criterion   # the crate root or `target` work too
+```
+
+The CLI reads each benchmark's `new/{benchmark,estimates,sample}.json` (Criterion's `base/` and
+`change/` baselines are ignored) and sends them as `cargo criterion` NDJSON, so both routes
+produce the same metrics: `criterion.<id>.ms` (Criterion's typical estimate, with the
+per-iteration samples) and `criterion.<id>.<bytes|elements>_per_second` when the group sets a
+throughput. Group, function and parameter become labels. `cargo bench -- <filter>` leaves the
+other benchmarks' previous results in the folder, and they are sent again unchanged; run the
+full suite, or point `--file` at the subset's folders, when that matters.
+
+In code, `criterionDirectoryToNdjson(files)` from `benchable/formats` does the same for
+`{ path, text }[]` you read yourself (it is pure and runs in the browser).
+
+Nightly `#[bench]` is `libtest-bench`: the median ns/iter becomes `libtest.<name>.ms`, and
+`b.bytes` adds `libtest.<name>.MB_per_second`. libtest's `+/-` is max − min, not a standard
+deviation, so it is kept in run metadata and never fed to a t-test. divan and iai-callgrind have
+no stable machine-readable output; wrap a release binary with hyperfine when Criterion does not fit.
 
 ## As a library
 
@@ -153,8 +180,8 @@ bun run build         # tsup: dist/ with ESM, CommonJS and .d.ts for every expor
 bun run release       # bumpp: pick version, commit, tag, push (then `npm publish`)
 ```
 
-Design notes are in [`docs/design.md`](docs/design.md). The Benchable server consumes this repo
-as a git subtree, so a change here reaches the server on its next `git subtree pull`.
+Design notes are in [`docs/design.md`](docs/design.md). The Benchable server installs the package
+from npm. After publishing, update the server's `benchable` dependency to the new version.
 
 ## License
 

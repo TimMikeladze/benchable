@@ -14,8 +14,7 @@ duplicated.
   The frontmatter has only `name` and `description`, the two fields every agent reads. There are
   no agent-specific fields.
 - **The skill ships its own CLI.** `skills/benchable/scripts/benchable.mjs` is `src/cli/benchable.ts`
-  bundled by `bun run skill:build` into one Node 18+ file with no dependencies. The report's
-  chart bundle (React + TanStack Charts) is inlined. Agents run `node <skill>/scripts/benchable.mjs
+  bundled by `bun run skill:build` into one Node 18+ file with no dependencies. Agents run `node <skill>/scripts/benchable.mjs
   …`, so the skill needs nothing from npm and the version it documents is the one it runs. The
   same file is the `benchable` package's `bin`.
   The bundle is committed, and CI rebuilds it and fails on a diff.
@@ -23,7 +22,7 @@ duplicated.
   `status` reports the mode, `record` records in whichever mode is active, `local sync` handles
   the rest. SKILL.md teaches the loop. Long material goes in
   `references/*.md`, loaded on demand.
-- **The agent never builds JSON by hand.** `record --file` takes any of the 13 formats that
+- **The agent never builds JSON by hand.** `record --file` takes any of the 17 formats that
   `src/formats` detects (hyperfine, go-bench, vitest-bench, …). The same parser runs locally, so
   local mode and cloud mode agree on what a file contains.
 

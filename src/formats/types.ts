@@ -7,6 +7,7 @@ export type FormatId =
   | "pytest-benchmark"
   | "google-benchmark"
   | "criterion"
+  | "libtest-bench"
   | "vitest-bench"
   | "k6"
   | "lighthouse"
