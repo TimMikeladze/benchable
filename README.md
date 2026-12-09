@@ -13,6 +13,12 @@ that runs outside the server:
   Chrome/Perfetto traces, and the Welch / Mann–Whitney
   comparison behind every verdict. The Benchable server runs this same code.
 
+## Example project
+
+[Route summary](examples/route-summary/) measures two ways to count requests by route. Record a
+baseline with the CLI, detect a slowdown in the candidate, or send the same measurements to a
+Benchable project with the SDK.
+
 ## Agent skill
 
 ```sh

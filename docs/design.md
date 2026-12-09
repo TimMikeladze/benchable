@@ -141,6 +141,19 @@ file. Local watch does not carry artifacts, so `local sync` is the lossless path
   server, which imports them from this package.
 - `scripts/build-skill.ts`: builds the skill's `benchable.mjs`.
 
+## Route summary example
+
+`examples/route-summary/` is a standalone Node 18+ project that installs `benchable` from npm.
+`benchmark.mjs` counts requests by route with either a single pass or repeated scans. Both
+variants produce the same counts and emit native Benchable JSON with raw timing samples.
+The README records both runs through the CLI in an example-local `.benchable/` directory and
+compares the candidate with the baseline. `submit.mjs` sends the same JSON with the SDK when the
+user supplies a project key.
+
+Verify the example from a clean directory. The baseline should exit `0` and the slower
+candidate should report a regression and exit `1`. Exercise the SDK against a local HTTP
+receiver, and check that `npm pack` includes the example.
+
 ## Tests
 
 `tests/agent-config.test.ts` covers mode detection and config precedence.
