@@ -32,8 +32,8 @@ duplicated.
 It checks in this order:
 
 1. **cloud**: a URL and a key both resolve. Includes self-hosted, which is just another URL.
-2. **local**: `.benchable/config.json` says `"mode": "local"`, meaning the user declined an
-   account. It is also used for the run when `record` fails to reach a configured server; the
+2. **local**: `.benchable/config.json` says `"mode": "local"`, meaning the user chose to keep
+   results on this machine. It is also used for the run when `record` fails to reach a configured server; the
    output says `offline, recorded locally` and suggests `local sync`.
 3. **unconfigured**: neither of the above. The skill offers `benchable login` (one click), and
    if the user declines, runs `benchable local init`, which writes `"mode": "local"`.
@@ -64,8 +64,9 @@ A device-code flow, so it works from a terminal an agent drives, over SSH, and i
    of `claude-code | codex | opencode | cli | other`. Nothing else is sent: no hostname,
    username or email.
 2. The CLI prints the URL and the code and opens the browser (skipped with `--no-browser`).
-   `verificationUrl` is `/connect?code=ABCD-EFGH`. A signed-out visitor goes to
-   `/sign-in?next=…` and comes back.
+   `verificationUrl` is `/connect?code=ABCD-EFGH`. A signed-out visitor chooses "Continue
+   without an account", which makes a guest workspace with a project and comes back to the code,
+   or "Sign in" (`/sign-in?next=…`). A server with guests off goes straight to sign-in.
 3. `/connect` shows the code and the client, with a warning to approve only a request started
    from their own terminal. The user picks a project from their active workspace and chooses
    **Approve** or **Deny**. Approving checks project write access and the `apiKeysPerProject`

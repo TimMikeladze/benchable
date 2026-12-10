@@ -33,7 +33,10 @@ there is nothing else to install. On each use the agent checks which mode it is 
 - **unconfigured**: `benchable login` opens the browser. You approve one project, and a project
   API key is saved to `~/.config/benchable/credentials.json` (mode 0600). It is a device-code
   flow, so it works over SSH. For a self-hosted server, pass `--url https://bench.internal`.
-- **local**: there's no account, or no network. Runs are saved as native JSON in
+  You don't need an account: "Continue without an account" on the approval page makes a guest
+  workspace with a project for the key. Sign in later and the runs move to your account. A guest
+  workspace is deleted after 7 days without a browser visit and 30 days without the key being used.
+- **local**: you'd rather keep results on this machine, or there's no network. Runs are saved as native JSON in
   `.benchable/runs/`, with verdicts from the same statistics. To chart them, point the app's
   local watch at that folder or run `benchable local sync`.
 

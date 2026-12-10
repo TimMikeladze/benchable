@@ -38,13 +38,15 @@ $BENCHABLE status
 - `mode: cloud`: a URL and key resolved (from env, `.benchable/config.json`, or an earlier login).
   Results become runs in their project. If the `benchable` MCP server is configured, you may use
   its tools. Otherwise use the CLI.
-- `mode: local`: the user chose not to use an account. Runs go to `.benchable/runs/`, and the
-  verdict is printed on record.
+- `mode: local`: the user chose to keep results on this machine. Runs go to `.benchable/runs/`,
+  and the verdict is printed on record.
 - `mode: unconfigured`: ask the user once: "Connect Benchable to chart these results? One click
-  in the browser." Then do one of these:
+  in the browser, no account needed." Then do one of these:
   - If they say yes: `$BENCHABLE login --client <claude-code|codex|opencode> --no-wait`. It opens
-    the browser and prints a URL and code. Give both to the user. After they approve, run
-    `$BENCHABLE login` again (with a long timeout), which finishes and saves the key.
+    the browser and prints a URL and code. Give both to the user. Without an account they choose
+    "Continue without an account" on that page, which puts the key in a guest project; signing
+    in later keeps the runs. After they approve, run `$BENCHABLE login` again (with a long
+    timeout), which finishes and saves the key.
   - If they say no, or there's no network: `$BENCHABLE local init`.
 
 Say which mode is active in one line before you record anything.

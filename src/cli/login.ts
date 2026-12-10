@@ -111,6 +111,7 @@ export async function login(options: LoginOptions): Promise<LoginResult> {
 
   log(`Open ${pending.verificationUrl}`);
   log(`and confirm the code ${pending.userCode}.`);
+  log(`No account? Choose "Continue without an account" there; signing in later keeps the runs.`);
 
   if (!options.wait) return { status: "started", verificationUrl: pending.verificationUrl, userCode: pending.userCode };
 

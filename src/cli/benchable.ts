@@ -475,7 +475,7 @@ async function main() {
           ? "--local"
           : config.mode === "local"
             ? "local mode"
-            : "no account connected (run `benchable login` to use the cloud)",
+            : "not connected (run `benchable login` to chart runs; no account needed)",
       );
     }
 

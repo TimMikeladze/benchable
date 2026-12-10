@@ -8,7 +8,7 @@ CLI as `npx benchable` (the `benchable` package, github.com/TimMikeladze/benchab
 | Command | What it does |
 | --- | --- |
 | `status [--json]` | Prints the mode (`cloud`, `local` or `unconfigured`) and where each setting came from. |
-| `login [--url <server>] [--client claude-code\|codex\|opencode\|cli] [--no-wait] [--no-browser] [--timeout <s>]` | Device-code login. It opens the browser, the user approves one project, and a project API key is saved. `--no-wait` prints the URL and exits, and the next `login` resumes the same request. |
+| `login [--url <server>] [--client claude-code\|codex\|opencode\|cli] [--no-wait] [--no-browser] [--timeout <s>]` | Device-code login. It opens the browser, the user approves one project, and a project API key is saved. No account needed: "Continue without an account" approves into a guest project, and signing in later keeps it. `--no-wait` prints the URL and exits, and the next `login` resumes the same request. |
 | `record --file <f\|-> [--label] [--format auto] [--artifact <path>]... [--kind <k>] [--baseline <stem>] [--branch] [--commit] [--env] [--local] [--json]` | Records a run in the active mode. It falls back to local when the server can't be reached. Branch and commit come from git unless you give them. |
 | `comment --run <id\|last> --body <text> [--metric <key>]` | Comments on a cloud run. Start automated conclusions with "Automated analysis:". |
 | `mcp --agent claude-code\|codex\|opencode` | Prints the MCP config for the resolved server. |

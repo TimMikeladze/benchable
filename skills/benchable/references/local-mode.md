@@ -1,7 +1,9 @@
 # Local mode
 
-Local mode is for when there's no account or no network. It uses the same parser and the same
-statistics as the cloud, on the filesystem.
+Local mode is for when the user wants results to stay on this machine, or there's no network.
+Not having an account isn't a reason on its own: `benchable login` can approve the key into a
+guest workspace on benchable.sh. Local mode uses the same parser and the same statistics as the
+cloud, on the filesystem.
 
 ```
 .benchable/
